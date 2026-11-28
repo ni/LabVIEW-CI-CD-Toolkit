@@ -258,39 +258,64 @@ function renderCloneWindow() {
   const days = Object.keys(rows('clones')).filter(day => day >= from && day <= through).sort();
   const spans = {...data.clone_window_history};
   if (w) spans[w.from + '/' + w.to] = w.uniques;
-  const result = selectedCloners(days, spans);
+  const result = selectedCloners(from, through, days, spans);
   $('clone-summary').hidden = false;
   $('clone-total').textContent = result;
   $('clone-window').textContent = dates(from, through) + ' · UTC';
-  $('clone-coverage').textContent = fmt(days.length) + ' of ' + fmt(length(from, through)) +
-    ' days archived · A range gives lower and upper bounds. Missing days allow only a lower bound. Counts include automation.';
+  const notes = [fmt(days.length) + ' of ' + fmt(length(from, through)) + ' days archived'];
+  if (days.length && days.length < length(from, through)) {
+    const first = days[0], last = days.at(-1);
+    if (length(first, last) === days.length) {
+      notes.push(dates(first, last) + ': ' + selectedCloners(first, last, days, spans) + ' distinct cloners');
+    }
+    notes.push('Traffic on unarchived dates is unknown');
+  }
+  notes.push('Counts include automation');
+  $('clone-coverage').textContent = notes.join(' · ');
 }
 
-function selectedCloners(days, spans) {
-  const exact = spans[from + '/' + through];
+function selectedCloners(start, end, days, spans) {
+  const exact = spans[start + '/' + end];
   if (exact !== undefined) return fmt(exact);
   if (!days.length) return 'Unknown';
   const daily = rows('clones');
   let lower = 0;
-  const prefix = {};
-  let sum = 0;
-  for (const day of days) {
-    const uniques = daily[day][1];
-    lower = Math.max(lower, uniques);
-    prefix[day] = sum;
-    sum += uniques;
-  }
-  let upper = sum;
+  for (const day of days) lower = Math.max(lower, daily[day][1]);
+  const complete = days.length === length(start, end);
+  const ending = new Map();
   for (const [span, uniques] of Object.entries(spans)) {
     const [a, b] = span.split('/');
-    if (a < from || b > through) continue;
-    lower = Math.max(lower, uniques);
-    // A cloner outside this window can add at most one to the total per daily unique.
-    if (a in prefix && b in prefix) {
-      upper = Math.min(upper, uniques + prefix[a] + sum - prefix[b] - daily[b][1]);
+    if (a > end || b < start) continue;
+    // Subtract everyone who could have cloned on the excluded days.
+    // An unknown excluded day makes this window's lower bound unusable.
+    let outside = 0;
+    for (let day = a; day <= b; day = shift(day, 1)) {
+      if (day < start || day > end) outside += daily[day]?.[1] ?? Infinity;
+    }
+    lower = Math.max(lower, uniques - outside);
+    if (complete) {
+      const last = b < end ? b : end;
+      if (!ending.has(last)) ending.set(last, []);
+      ending.get(last).push({first: a < start ? start : a, uniques});
     }
   }
-  if (days.length < length(from, through)) return 'At least ' + fmt(lower);
+  if (!complete) return 'At least ' + fmt(lower);
+
+  // Cover successive prefixes with days or archived windows. When two covers
+  // overlap, at least the busiest shared day's cloners occur in both.
+  const prefixUpper = [0];
+  for (const [i, day] of days.entries()) {
+    let best = prefixUpper[i] + daily[day][1];
+    for (const window of ending.get(day) ?? []) {
+      let shared = 0;
+      for (let j = length(start, window.first) - 1; j <= i; j++) {
+        best = Math.min(best, prefixUpper[j] + window.uniques - shared);
+        shared = Math.max(shared, daily[days[j]][1]);
+      }
+    }
+    prefixUpper.push(best);
+  }
+  const upper = prefixUpper.at(-1);
   return lower === upper ? fmt(lower) : fmt(lower) + '–' + fmt(upper);
 }
 

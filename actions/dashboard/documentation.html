@@ -2857,8 +2857,8 @@ LabVIEWCLI -OperationName PrintToSingleFileHtml `
         for GitHub engagement, traffic, and observed public client counts. The daily workflow saves traffic before GitHub's
         rolling window expires and retains observed UTC days indefinitely; unavailable days are left blank. The headline
         covers the selected UTC dates, initially the full tracked period. It shows GitHub’s distinct cloner count
-        for an archived day or matching window. Other selections show bounds, with only a lower bound when days are
-        missing. Cloner identities and human usage are unavailable. The repository clones card sums daily clone
+        for an archived day or matching window. Overlapping windows also constrain the bounds for custom and preset ranges. A selection with missing
+        days shows a minimum for the full range and a separate result for contiguous archived dates. Cloner identities and human usage are unavailable. The repository clones card sums daily clone
         operations. The collector recovers previously published windows from Pages history and retains new ones. Historical client counts reflect public discovery and
         may include examples or scratch repositories. Clones include automated use and do not measure installs.</p>
       <p>A public GitHub client can optionally add its own adoption dashboard during setup using the

@@ -26,7 +26,7 @@ vm.runInContext(`
 `, context);
 assert.equal(vm.runInContext('defaultMetric()', context), 'unique_cloners');
 assert.equal(vm.runInContext('selected', context), 'archive');
-assert.equal(elements['clone-total'].textContent, '25–35');
+assert.equal(elements['clone-total'].textContent, '25–31');
 vm.runInContext("preset('all'); renderCloneWindow();", context);
 assert.equal(elements['clone-total'].textContent, 'At least 25');
 vm.runInContext("preset('traffic'); renderCloneWindow();", context);
@@ -37,4 +37,17 @@ vm.runInContext("through=from; renderCloneWindow();", context);
 assert.equal(elements['clone-total'].textContent, '20');
 vm.runInContext("preset('14'); renderCloneWindow();", context);
 assert.equal(elements['clone-total'].textContent, 'Unknown');
+// A window crossing the start of the selection remains evidence even when the
+// newest selected day is unreported. The first day could account for 165.
+vm.runInContext(`
+  data.traffic.clones = {'2026-11-14': [200, 165]};
+  for (let day=15; day<=27; day++) data.traffic.clones['2026-11-' + day] = [200, 127];
+  data.clone_window_history = {'2026-11-14/2026-11-27': 1180};
+  data.traffic_windows = {};
+  from='2026-11-15'; through='2026-11-28'; renderCloneWindow();
+`, context);
+assert.equal(elements['clone-total'].textContent, 'At least 1,015');
+assert.match(elements['clone-coverage'].textContent, /1,015–1,180 distinct cloners/);
+vm.runInContext("delete data.traffic.clones['2026-11-14']; renderCloneWindow();", context);
+assert.equal(elements['clone-total'].textContent, 'At least 127');
 console.log('Selected-range cloner counts passed');
