@@ -1356,7 +1356,7 @@
     "column": "windows",
     "ready": true,
     "health": "",
-    "manifest_version": "win-6ced8a5aabaf",
+    "manifest_version": "win-bbf564734328",
     "files": [
       {
         "source_file": "example/Example.dragon",
@@ -2309,7 +2309,7 @@
         }
       ],
       "labview_version": "2026",
-      "version": "win-6ced8a5aabaf"
+      "version": "win-bbf564734328"
     },
     {
       "key": "linux",
