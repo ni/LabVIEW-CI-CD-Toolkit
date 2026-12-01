@@ -1,7 +1,7 @@
 {
-  "version": "linux-9f4d6ccf2478",
+  "version": "linux-19197a93b490",
   "platform": "linux",
-  "manifest_url": "https://ni.github.io/LabVIEW-CI-CD-Toolkit/workers/linux/linux-9f4d6ccf2478/manifest.html",
-  "build_date": "2026-11-15T02:03:05Z",
-  "git_sha": "bbf4cad61258a629ecc65959a26330135ef46007"
+  "manifest_url": "https://ni.github.io/LabVIEW-CI-CD-Toolkit/workers/linux/linux-19197a93b490/manifest.html",
+  "build_date": "2026-12-01T04:17:26Z",
+  "git_sha": "5a18522565550804b2ba77132a5082d18612be4c"
 }
