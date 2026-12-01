@@ -1,7 +1,7 @@
 {
-  "version": "win-6ced8a5aabaf",
+  "version": "win-bbf564734328",
   "platform": "windows",
-  "manifest_url": "https://ni.github.io/LabVIEW-CI-CD-Toolkit/workers/windows/win-6ced8a5aabaf/manifest.html",
-  "build_date": "2026-11-14T23:35:42Z",
-  "git_sha": "046ef3f34d7391a86a04e2e87d883d7690b8d5db"
+  "manifest_url": "https://ni.github.io/LabVIEW-CI-CD-Toolkit/workers/windows/win-bbf564734328/manifest.html",
+  "build_date": "2026-12-01T05:20:46Z",
+  "git_sha": "5a18522565550804b2ba77132a5082d18612be4c"
 }
