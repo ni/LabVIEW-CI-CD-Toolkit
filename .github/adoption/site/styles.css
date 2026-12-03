@@ -53,30 +53,6 @@ button{color:inherit}
 .kpi .value{font-size:clamp(22px,3vw,34px);font-weight:740;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.06em}
 .kpi small{line-height:1.3;color:var(--muted);font-size:11px}
 .trends,.coverage,.context{padding:24px}
-.clone-summary {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  column-gap:24px;
-  row-gap:8px;
-  padding:14px 18px;
-  margin-bottom:20px;
-  border:1px solid var(--line);
-  border-radius:12px;
-  background:#edf7ef;
-}
-.clone-total {
-  color:#134632;
-  font-size:clamp(32px,5vw,48px);
-  font-weight:760;
-  font-variant-numeric:tabular-nums;
-  line-height:1.08;
-  letter-spacing:-.045em;
-}
-.clone-label {color:#134632;font-size:16px;font-weight:680}
-.clone-summary p {margin:0;color:var(--ink);font-size:13px;font-weight:650}
-.clone-summary small {display:block;color:var(--muted);font-size:12px;font-weight:400}
 .panel-top{display:flex;justify-content:space-between;gap:18px;align-items:end}
 .panel h2{margin:4px 0 0;font-size:25px;line-height:1.16;letter-spacing:-.045em}
 .chart-controls{display:flex;gap:10px;flex-wrap:wrap}
@@ -87,6 +63,7 @@ button{color:inherit}
 .chart-scroll:focus:not(:focus-visible){outline:0}
 .trend-chart{width:100%;min-width:520px;display:block;overflow:visible}
 .trend-chart text{font-family:system-ui,sans-serif;font-size:12px;fill:#4f685b}
+.trend-chart .daily-count{font-weight:700;fill:var(--ink);font-variant-numeric:tabular-nums}
 .trend-chart .rule{stroke:#e1ebe4}
 .trend-chart .bar{fill:#23825e}
 .trend-chart .bar.partial{fill:#69a991}

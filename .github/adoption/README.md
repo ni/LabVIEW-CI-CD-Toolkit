@@ -34,18 +34,11 @@ this add-on's scope.
 
 ## What the numbers mean
 
-- Tracked traffic opens on the first through last archived clone dates. The
-  headline reports distinct GitHub cloners for the selected UTC dates. A day
-  or matching saved GitHub window has an exact reported count. For wider
-  ranges, overlapping windows also constrain the count. Subtracting the daily
-  uniques on known dates outside the selection gives a lower bound on the
-  overlap. For fully covered selections, daily counts and window totals can cover
-  successive parts of the range. The busiest shared day gives the minimum
-  overlap to subtract when combining two covers.
-  For a partially archived selection the dashboard shows a minimum, plus the
-  count or bounds for the archived dates when those dates are contiguous. GitHub exposes aggregate counts, so repeat cloners
-  across windows and automation prevent a count of distinct people using the tool.
-  The repository clones card sums full clone operations on observed days.
+- Tracked traffic opens on the first through last archived clone dates. Each
+  bar shows GitHub’s exact unique cloner count for one UTC day. Longer windows
+  scroll horizontally. Unreported dates show a dash, and reported zeros show
+  zero. The table and CSV include each selected date. The same cloner can
+  appear on multiple days. The repository clones card sums clone operations.
 - Repository traffic comes from the
   [GitHub traffic API](https://docs.github.com/en/rest/metrics/traffic).
   The seed preserves what was still available on November 16, 2026:

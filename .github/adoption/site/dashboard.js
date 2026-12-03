@@ -39,12 +39,6 @@ function rows(k) {
 function interval(k, a, b) {
   const series = rows(k);
   const entries = Object.keys(series).filter((day) => day >= a && day <= b).sort();
-  if (k === 'unique_cloners') {
-    // GitHub deduplicates each day independently. Use the highest observed day
-    // for wider groups because the same cloner can appear on multiple days.
-    const value = entries.length ? Math.max(...entries.map((day) => series[day][1])) : null;
-    return {value, entries:entries.length};
-  }
   if (METRICS[k].kind === 'sample') {
     const last = entries.at(-1);
     return {value:last ? series[last] : null, entries:entries.length, last};
@@ -86,6 +80,15 @@ function nextBoundary(d, mode) {
   return iso(new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 1)));
 }
 function series() {
+  if (metric === 'unique_cloners') {
+    const daily = rows(metric);
+    const bins = [];
+    for (let day = from; day <= through; day = shift(day, 1)) {
+      const value = daily[day]?.[1] ?? null;
+      bins.push({start: day, end: day, value, entries: value === null ? 0 : 1, days: 1});
+    }
+    return {mode: 'day', bins};
+  }
   const days = length(from, through);
   let mode = bucketSetting === 'auto' ? days > 1500 ? 'year' : days > 200 ? 'month' : days > 35 ? 'week' : 'day' : bucketSetting;
   // Keep very long custom selections readable and cap draw size.
@@ -117,27 +120,29 @@ function renderChart() {
   const covering = bins.filter((b) => b.value !== null);
   const chart = $('chart');
   const unique = metric === 'unique_cloners';
-  const heading = unique ? (mode === 'day' ? 'Daily unique cloners' : 'Peak daily unique cloners') : METRICS[metric].name;
+  const heading = unique ? 'Daily unique cloners' : METRICS[metric].name;
+  $('bucket').closest('label').hidden = unique;
   const defaultMessage = heading + ' · ' + mode + ' grouping · UTC';
   const live = $('chart-status');
   live.textContent = defaultMessage;
   $('trend-title').textContent = heading;
   $('chart-description').textContent = unique
-    ? (mode === 'day'
-      ? 'Each bar shows one UTC day. The same cloner can appear on multiple days.'
-      : 'Each bar shows the highest daily count in its period. Hatched periods have no archived traffic.')
+    ? 'GitHub counts each cloner once per UTC day. A dash means GitHub has no archived count for that date.'
     : METRICS[metric].desc;
   chart.replaceChildren();
   if (!covering.length) {
     chart.append(node('div', 'No observations in this range. Try a different time window or metric.', 'empty'));
   } else {
-    const W = 1120, H = 280, L = 62, R = 18, T = 18, B = 42;
+    const L = 62, R = 18, T = 24, B = unique ? 50 : 42, H = 280;
+    const chartMax = Math.max(1, ...covering.map(b => b.value));
+    const labelWidth = Math.max(34, fmt(chartMax).length * 10 + 6);
+    const W = unique ? Math.max(560, chart.clientWidth, L + R + bins.length * labelWidth) : 1120;
     const plotW = W - L - R, plotH = H - T - B;
-    const chartMax = Math.max(1, ...covering.map((b) => b.value));
     const scale = 10 ** Math.floor(Math.log10(chartMax / 4));
     const step = Math.max(1, Math.ceil(chartMax / 4 / scale) * scale);
     const top = step * 4, bottom = H - B;
-    const image = svg('svg', {viewBox:'0 0 1120 280',class:'trend-chart',role:'group','aria-label':defaultMessage});
+    const image = svg('svg', {viewBox:`0 0 ${W} ${H}`,class:'trend-chart',role:'group','aria-label':defaultMessage});
+    if (unique) image.style.minWidth = W + 'px';
     const pattern = svg('pattern', {id:'hatch',width:7,height:7,patternUnits:'userSpaceOnUse',patternTransform:'rotate(35)'});
     pattern.append(svg('rect',{width:7,height:7,fill:'#f4f7f5'}),svg('path',{d:'M0 0V7',stroke:'#dce8df','stroke-width':2}));
     const defs = svg('defs',{}); defs.append(pattern); image.append(defs);
@@ -175,11 +180,18 @@ function renderChart() {
         g.append(svg('rect',{x:gx,y:bottom-h,width:gw,height:h,rx:Math.min(3,gw/3),class:'bar' + (isTraffic(metric) && b.entries < b.days ? ' partial' : '')}));
       }
       image.append(g);
-      if (i % stride === 0) image.append(svg('text',{x:x+w/2,y:H-17,'text-anchor':'middle'},
+      if (unique) {
+        const center = x + w / 2;
+        image.append(svg('text', {x:center, y:bottom-h-7, 'text-anchor':'middle', class:'daily-count',
+          'pointer-events':'none'}, b.value === null ? '—' : fmt(b.value)));
+        image.append(svg('text', {x:center, y:bottom+18, 'text-anchor':'middle'}, date(b.start, {month:'short'})));
+        image.append(svg('text', {x:center, y:bottom+35, 'text-anchor':'middle'}, date(b.start, {day:'numeric'})));
+      } else if (i % stride === 0) image.append(svg('text',{x:x+w/2,y:H-17,'text-anchor':'middle'},
         date(b.start, mode === 'year' ? {year:'numeric'} : mode === 'month' ? {month:'short',year:'2-digit'} : {month:'short',day:'numeric'})));
     });
     const gs = [...image.querySelectorAll('.focusable')];
     chart.append(image);
+    if (unique) chart.parentElement.scrollLeft = chart.parentElement.scrollWidth;
   }
   const table = $('chart-table');
   const head = document.createElement('tr');
@@ -251,76 +263,9 @@ function defaultMetric() {
   if (Object.keys(rows('clones')).length) return 'unique_cloners';
   return Object.keys(data.clients).length ? 'clients' : 'stars';
 }
-function renderCloneWindow() {
-  const w = cloneWindow();
-  $('presets').querySelector('[data-range="archive"]').hidden = !Object.keys(rows('clones')).length;
-  $('presets').querySelector('[data-range="traffic"]').hidden = !w;
-  const days = Object.keys(rows('clones')).filter(day => day >= from && day <= through).sort();
-  const spans = {...data.clone_window_history};
-  if (w) spans[w.from + '/' + w.to] = w.uniques;
-  const result = selectedCloners(from, through, days, spans);
-  $('clone-summary').hidden = false;
-  $('clone-total').textContent = result;
-  $('clone-window').textContent = dates(from, through) + ' · UTC';
-  const notes = [fmt(days.length) + ' of ' + fmt(length(from, through)) + ' days archived'];
-  if (days.length && days.length < length(from, through)) {
-    const first = days[0], last = days.at(-1);
-    if (length(first, last) === days.length) {
-      notes.push(dates(first, last) + ': ' + selectedCloners(first, last, days, spans) + ' distinct cloners');
-    }
-    notes.push('Traffic on unarchived dates is unknown');
-  }
-  notes.push('Counts include automation');
-  $('clone-coverage').textContent = notes.join(' · ');
-}
-
-function selectedCloners(start, end, days, spans) {
-  const exact = spans[start + '/' + end];
-  if (exact !== undefined) return fmt(exact);
-  if (!days.length) return 'Unknown';
-  const daily = rows('clones');
-  let lower = 0;
-  for (const day of days) lower = Math.max(lower, daily[day][1]);
-  const complete = days.length === length(start, end);
-  const ending = new Map();
-  for (const [span, uniques] of Object.entries(spans)) {
-    const [a, b] = span.split('/');
-    if (a > end || b < start) continue;
-    // Subtract everyone who could have cloned on the excluded days.
-    // An unknown excluded day makes this window's lower bound unusable.
-    let outside = 0;
-    for (let day = a; day <= b; day = shift(day, 1)) {
-      if (day < start || day > end) outside += daily[day]?.[1] ?? Infinity;
-    }
-    lower = Math.max(lower, uniques - outside);
-    if (complete) {
-      const last = b < end ? b : end;
-      if (!ending.has(last)) ending.set(last, []);
-      ending.get(last).push({first: a < start ? start : a, uniques});
-    }
-  }
-  if (!complete) return 'At least ' + fmt(lower);
-
-  // Cover successive prefixes with days or archived windows. When two covers
-  // overlap, at least the busiest shared day's cloners occur in both.
-  const prefixUpper = [0];
-  for (const [i, day] of days.entries()) {
-    let best = prefixUpper[i] + daily[day][1];
-    for (const window of ending.get(day) ?? []) {
-      let shared = 0;
-      for (let j = length(start, window.first) - 1; j <= i; j++) {
-        best = Math.min(best, prefixUpper[j] + window.uniques - shared);
-        shared = Math.max(shared, daily[days[j]][1]);
-      }
-    }
-    prefixUpper.push(best);
-  }
-  const upper = prefixUpper.at(-1);
-  return lower === upper ? fmt(lower) : fmt(lower) + '–' + fmt(upper);
-}
-
 function render() {
-  renderCloneWindow();
+  $('presets').querySelector('[data-range="archive"]').hidden = !Object.keys(rows('clones')).length;
+  $('presets').querySelector('[data-range="traffic"]').hidden = !cloneWindow();
   $('window-label').textContent = dates(from,through) + ' · UTC';
   $('metric').value = metric;
   $('bucket').value = bucketSetting;
@@ -404,8 +349,9 @@ async function init() {
   });
   $('export').addEventListener('click',csv);
   renderSources();
-  render();
   $('dashboard').hidden = false;
+  render();
+
 }
 init().catch(() => {
   $('updated').textContent='Snapshot unavailable';
