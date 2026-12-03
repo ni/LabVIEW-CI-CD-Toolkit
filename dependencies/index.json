@@ -1,8 +1,35 @@
 {
   "schema": 1,
   "repo": "ni/LabVIEW-CI-CD-Toolkit",
-  "sha": "5a18522565550804b2ba77132a5082d18612be4c",
+  "sha": "4c87486f6efd0fcab5df35dd9fe716ceebf9729a",
   "revisions": [
+    {
+      "sha": "4c87486f6efd0fcab5df35dd9fe716ceebf9729a",
+      "short": "4c87486",
+      "message": "Merge pull request #186 from ni/codex/cloner-overlap-bounds",
+      "author": "Elijah Kerry",
+      "date": "2026-12-03T15:21:43Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "118dfe8c5105f7f47bd467ec327fabed5dc0bc58",
+      "short": "118dfe8",
+      "message": "Show the exact unique cloner count on every selected UTC day",
+      "author": "elijah286",
+      "date": "2026-12-03T14:57:40Z",
+      "project": false,
+      "dep_only": false
+    },
+    {
+      "sha": "a65657e8cd1a5d35e0bfb256174da3ea0370a072",
+      "short": "a65657e",
+      "message": "Use overlapping traffic windows for selected cloner bounds",
+      "author": "elijah286",
+      "date": "2026-11-28T22:08:27Z",
+      "project": false,
+      "dep_only": false
+    },
     {
       "sha": "5a18522565550804b2ba77132a5082d18612be4c",
       "short": "5a18522",
@@ -873,33 +900,6 @@
       "message": "Merge pull request #127 from ni/fix/windows-vipm4056-bootstrap-20261103",
       "author": "Elijah Kerry",
       "date": "2026-11-03T21:41:40Z",
-      "project": false,
-      "dep_only": false
-    },
-    {
-      "sha": "06068cf93d8e12f8edf2c8f838af7c0e790bcaeb",
-      "short": "06068cf",
-      "message": "vipm: retain native process exit codes on Windows PowerShell",
-      "author": "elijah286",
-      "date": "2026-11-03T21:27:53Z",
-      "project": false,
-      "dep_only": false
-    },
-    {
-      "sha": "7c8d514c870fde7f9ad3d97ada4ac60948c67dc4",
-      "short": "7c8d514",
-      "message": "vipm: verify and upgrade Windows CLI and Desktop together",
-      "author": "elijah286",
-      "date": "2026-11-03T21:24:05Z",
-      "project": false,
-      "dep_only": false
-    },
-    {
-      "sha": "321082f7d88a09c9bb3975d70d3712e710a65d8f",
-      "short": "321082f",
-      "message": "vipm: resolve OpenG packaging releases and required roots",
-      "author": "elijah286",
-      "date": "2026-11-03T21:09:50Z",
       "project": false,
       "dep_only": false
     },
@@ -2327,7 +2327,7 @@
       },
       "freshness": {
         "reason": "Local requirements and build inputs match. Registry, provenance, and runtime activities have not been verified by this freshness check.",
-        "revision": "5a18522565550804b2ba77132a5082d18612be4c",
+        "revision": "4c87486f6efd0fcab5df35dd9fe716ceebf9729a",
         "selection": "linux-lvpm-cbca23d44f9a882dcf622637bed365b7d0b88e9fe53e4d11ecbf39c360b6fdb5@sha256:af3e79eb2db59ef535a7a136b070b50ba0efe4bb5a9ecd86f9e4626425c06999",
         "status": "current"
       },
