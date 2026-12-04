@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Historical adoption, traffic, and activity for the LabVIEW CI/CD Toolkit.">
   <title>Adoption Observatory · LabVIEW CI/CD Toolkit</title>
-  <link rel="stylesheet" href="styles.css?daily=1">
-  <script src="dashboard.js?daily=1" defer></script>
+  <link rel="stylesheet" href="styles.css?cloners=2">
+  <script src="dashboard.js?cloners=2" defer></script>
 </head>
 <body>
   <header class="top"><div class="wrap nav">
@@ -33,6 +33,11 @@
         <button id="export" class="secondary download"><span aria-hidden="true">↓</span> CSV</button>
       </section>
       <section class="panel trends" aria-labelledby="trend-title">
+        <section class="cloner-summary" aria-live="polite" aria-atomic="true">
+          <h2><span id="cloner-label">Unique cloners</span> <strong id="cloner-value"></strong></h2>
+          <p id="cloner-detail"></p>
+          <p>Cloners include automation. GitHub cannot identify individual installers. <a href="#coverage">How this is calculated</a></p>
+        </section>
         <div class="panel-top"><h2 id="trend-title">Daily unique cloners</h2>
         <div class="chart-controls"><label>Metric <select id="metric"></select></label><label>Group by <select id="bucket"><option value="auto">Auto</option><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select></label></div></div>
         <p id="chart-description" class="hint"></p>
