@@ -213,6 +213,7 @@ function renderSources() {
   const checked = data.traffic_checked?.clones;
   const sources = [
     ['Views & clones', 'Archived from GitHub', trafficCoverage('views') + ' for views. ' + trafficCoverage('clones') + ' for clones. GitHub provides rolling traffic only. Blank days are unknown; a zero appears only if GitHub supplied it. Daily unique counts cannot be summed to get unique people.'],
+    ['Unique cloners', 'How the headline works', 'Matching GitHub totals take priority. Otherwise we estimate how quickly distinct cloners accumulate as days are added, by fitting a power law to daily counts and GitHub’s deduplicated totals. Windows sharing more selected dates carry more weight. If none overlap, all usable windows have equal weight. The model assumes similar repeat behavior beyond the observed windows. Longer estimates can be substantially off. Missing days are excluded.'],
     ['Public client discovery', clients.length ? 'Observed' : 'Unavailable', clients.length ? `${fmt(clients.length)} observations from ${dates(clients[0], clients.at(-1))}. The legacy public registry was recovered from Pages history. Later topic searches validate each client against its public toolkit catalog. Private installs and clients without a public discovery signal are uncounted.` : 'This client discovery series applies to the canonical toolkit repository.'],
     ['Stars, forks, releases & PRs', 'Dated history', 'Reconstructed from records GitHub currently exposes, starting at repository creation. Removed records, unstars, or deleted forks are missing. This series can change as records disappear.'],
     ['Asset downloads', 'Current counter', 'Counters on uploaded assets still present. Auto-generated source ZIPs, tarballs, and container pulls are outside this measure. GitHub does not supply historical dates for these downloads.'],
@@ -256,6 +257,102 @@ function cloneWindow() {
   return w && valid(w.from) && valid(w.to) && min <= w.from && w.from <= w.to && w.to <= max &&
     Number.isSafeInteger(w.uniques) && w.uniques >= 0 ? w : null;
 }
+// With equal daily counts d, the model grows as d * days^beta.
+// Normalize by the peak to keep unequal counts stable even near beta = 0.
+function modeledUniques(counts, beta) {
+  const peak = counts.reduce((m, n) => Math.max(m, n), 0);
+  if (!peak || !beta) return peak;
+  return peak * counts.reduce((s, n) => s + (n / peak) ** (1 / beta), 0) ** beta;
+}
+function fitGrowth(counts, uniques) {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 32; i++) {
+    const mid = (lo + hi) / 2;
+    if (modeledUniques(counts, mid) < uniques) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+function clonerSummary(start, end) {
+  const daily = rows('clones');
+  const validCount = n => Number.isSafeInteger(n) && n >= 0;
+  const days = Object.keys(daily).filter(d => start <= d && d <= end && validCount(daily[d]?.[1])).sort();
+  const counts = days.map(d => daily[d][1]);
+  const coverage = {first:days[0], last:days.at(-1), observed:days.length, days:length(start,end)};
+  const history = {...data.clone_window_history};
+  const latest = cloneWindow();
+  if (latest) history[latest.from + '/' + latest.to] = latest.uniques;
+  const match = history[start + '/' + end];
+  if (validCount(match)) return {...coverage, value:match, kind:'reported', fullWindow:true, first:start, last:end};
+  if (!days.length) return {...coverage, value:null};
+  const index = new Map(days.map((d,i) => [d,i]));
+  const covers = days.map(() => []);
+  let floor = counts.reduce((m,n) => Math.max(m,n), 0);
+  let weighted = 0, weight = 0, global = 0, samples = 0;
+  for (const [key, uniques] of Object.entries(history)) {
+    const [a,b,extra] = key.split('/');
+    if (extra !== undefined || !valid(a) || !valid(b) || b < a || !validCount(uniques)) continue;
+    const values = [];
+    let first, last, overlap = 0, outside = 0;
+    for (let d = a; d <= b; d = shift(d,1)) {
+      const n = daily[d]?.[1];
+      if (!validCount(n)) break;
+      values.push(n);
+      if (index.has(d)) {
+        first ??= index.get(d);
+        last = index.get(d);
+        overlap++;
+      } else outside += n;
+    }
+    if (values.length !== length(a,b)) continue;
+    const peak = Math.max(...values), sum = values.reduce((s,n) => s+n,0);
+    if (uniques < peak || uniques > sum) continue;
+    if (overlap) {
+      if (overlap === days.length && overlap === values.length)
+        return {...coverage, value:uniques, kind:'reported'};
+      floor = Math.max(floor, uniques - outside);
+      covers[last].push({first, uniques});
+    }
+    if (sum === peak) continue;
+    const beta = fitGrowth(values, uniques);
+    global += beta;
+    samples++;
+    weighted += overlap * beta;
+    weight += overlap;
+  }
+  // The cheapest cover by reported windows and individual days caps the estimate.
+  const cap = [0];
+  counts.forEach((n,i) => {
+    let best = cap[i] + n;
+    for (const w of covers[i]) best = Math.min(best, cap[w.first] + w.uniques);
+    cap.push(best);
+  });
+  const ceiling = cap.at(-1);
+  if (floor > ceiling) return {...coverage, value:null};
+  if (floor === ceiling) return {...coverage, value:floor, kind:days.length === 1 ? 'reported' : 'exact'};
+  if (!samples) return {...coverage, value:null};
+  const beta = weight ? weighted / weight : global / samples;
+  const raw = modeledUniques(counts,beta);
+  const unit = raw >= 100 ? 10 : 1;
+  const value = Math.max(floor, Math.min(ceiling, Math.round(raw / unit) * unit));
+  return {...coverage, value, kind:'estimated', beta, raw};
+}
+function renderCloners() {
+  const s = clonerSummary(from,through);
+  const estimated = s.kind === 'estimated';
+  const partial = s.observed < s.days;
+  $('cloner-value').textContent = s.value === null ? 'Unavailable' : fmt(s.value);
+  $('cloner-label').textContent = estimated ? 'Estimated unique cloners' : 'Unique cloners';
+  let detail = 'Insufficient archived data for these dates.';
+  if (s.value !== null) {
+    const source = estimated ? 'Modeled from daily counts and repeat activity in archived GitHub windows'
+      : s.kind === 'reported' ? 'Reported by GitHub' : 'Determined from archived counts';
+    detail = dates(s.first,s.last) + ' · UTC · ' + source + '.';
+    if (partial && !s.fullWindow)
+      detail = `Only ${fmt(s.observed)} of ${fmt(s.days)} selected days included. ` + detail;
+  }
+  $('cloner-detail').textContent = detail;
+}
 function defaultRange() {
   return Object.keys(rows('clones')).length ? 'archive' : 'all';
 }
@@ -270,6 +367,7 @@ function render() {
   $('metric').value = metric;
   $('bucket').value = bucketSetting;
   for (const btn of $('presets').querySelectorAll('button')) btn.setAttribute('aria-pressed',btn.dataset.range === selected);
+  renderCloners();
   renderCards();
   renderChart();
   updateUrl();
