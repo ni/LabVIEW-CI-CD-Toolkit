@@ -32,6 +32,28 @@ to the toolkit.
 GitHub Pages must already be active. GitLab and other hosting modes are outside
 this add-on's scope.
 
+## Unique cloners for the selected dates
+
+The headline uses GitHub’s count for a matching archived window or day.
+Otherwise it estimates distinct cloners across observed days and labels partial
+coverage. Changing chart metrics leaves the headline visible. Missing days
+contribute no observations. The daily chart and CSV keep GitHub’s original counts.
+
+For each complete, informative archived window, fit an exponent `b` between
+zero and one so `(sum(daily_uniques ** (1/b))) ** b` matches GitHub’s window
+total. At zero the limit is the largest day. For equal daily counts the model
+grows as `daily_uniques * days ** b`. Average the fitted exponents, weighting
+by days shared with the selection. If none overlap, use equal weights. Apply
+the formula to the selected daily counts and round estimates of 100 or more
+to tens. Constrain the result using observed daily and window counts, including
+the cheapest cover of the selected days. If these limits coincide, the count
+is determined. Without usable calibration or a determined count, show unavailable.
+
+This assumes similar repeat behavior across time scales. The archive cannot
+verify that assumption beyond GitHub’s reporting horizon. Estimates may change
+as more observations arrive. Automation can clone repositories, and a clone
+does not establish that a person installed the toolkit.
+
 ## What the numbers mean
 
 - Tracked traffic opens on the first through last archived clone dates. Each

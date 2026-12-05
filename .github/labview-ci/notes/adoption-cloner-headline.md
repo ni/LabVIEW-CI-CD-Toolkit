@@ -1,0 +1,1 @@
+The adoption dashboard shows one unique cloner count for the selected dates above every chart. It uses archived GitHub totals when available, labels estimates and incomplete coverage, and preserves the reported daily counts. Cloners include automation.
