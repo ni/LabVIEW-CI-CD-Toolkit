@@ -2,6 +2,6 @@
   "version": "win-bbf564734328",
   "platform": "windows",
   "manifest_url": "https://ni.github.io/LabVIEW-CI-CD-Toolkit/workers/windows/win-bbf564734328/manifest.html",
-  "build_date": "2026-12-01T05:20:46Z",
-  "git_sha": "5a18522565550804b2ba77132a5082d18612be4c"
+  "build_date": "2027-01-01T05:13:30Z",
+  "git_sha": "7d4a0f03c56298201c677e9b973d3b219cf66eea"
 }

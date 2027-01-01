@@ -11,10 +11,10 @@
   "worker_layer": "repo-vipc-layer",
   "copied_from_base": false,
   "image_ref": "ghcr.io/ni/labview-ci-cd-toolkit-labview:win-bbf564734328",
-  "build_date": "2026-12-01T05:20:46Z",
-  "git_sha": "5a18522565550804b2ba77132a5082d18612be4c",
-  "dependency_sha": "5a18522565550804b2ba77132a5082d18612be4c",
-  "run_url": "https://github.com/ni/LabVIEW-CI-CD-Toolkit/actions/runs/46573808590",
+  "build_date": "2027-01-01T05:13:30Z",
+  "git_sha": "7d4a0f03c56298201c677e9b973d3b219cf66eea",
+  "dependency_sha": "7d4a0f03c56298201c677e9b973d3b219cf66eea",
+  "run_url": "https://github.com/ni/LabVIEW-CI-CD-Toolkit/actions/runs/53086282983",
   "vipc": [
     {
       "file": "antidoc.vipc",
